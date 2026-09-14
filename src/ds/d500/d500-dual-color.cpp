@@ -60,11 +60,13 @@ namespace librealsense
             raw_fourcc_to_rs2_stream_map->insert( { entry.first, RS2_STREAM_INFRARED } );
         }
 
-        raw_depth_sensor->set_stream_id_resolver( [this]( const std::vector< platform::stream_profile > & all,
+        const bool concurrent = ds::is_d585_rgb_concurrency_topology( dev_info->get_group().uvc_devices );
+        raw_depth_sensor->set_stream_id_resolver( [this, concurrent]( const std::vector< platform::stream_profile > & all,
                                                           const platform::stream_profile & p,
                                                           rs2_stream & type,
                                                           int & index )
-                                                  { resolve_color_stream( all, p, type, index ); } );
+                                                  { resolve_color_stream_by_pin_role( all, p, type, index,
+                                                        concurrent ); } );
         depth_sensor.set_frame_stream_resolver( RS2_STREAM_COLOR,
                                                 [this]( const frame_interface * f, int & index ) { return resolve_color_frame( f, index ); } );
 
@@ -389,6 +391,23 @@ namespace librealsense
     void d500_dual_color::resolve_color_stream( const std::vector< platform::stream_profile > & all,
                                               const platform::stream_profile & p, rs2_stream & type, int & index )
     {
+        resolve_color_stream_by_pin_role( all, p, type, index, false );
+    }
+
+    void d500_dual_color::resolve_concurrent_color_stream(
+        const std::vector< platform::stream_profile > & all,
+        const platform::stream_profile & p, rs2_stream & type, int & index )
+    {
+        // The hybrid depth sensor is assembled in manifest order: MI0 owns
+        // Dual Left, followed by the reserved Dual-Right UVC function.
+        resolve_color_stream_by_pin_role( all, p, type, index, true );
+    }
+
+    void d500_dual_color::resolve_color_stream_by_pin_role(
+        const std::vector< platform::stream_profile > & all,
+        const platform::stream_profile & p, rs2_stream & type, int & index,
+        bool depth_function_is_left )
+    {
         if( ! color_pin_formats.count( p.format ) )
             return;
 
@@ -414,8 +433,8 @@ namespace librealsense
         _color_pins = static_cast< int >( color_pins.size() );
         type = RS2_STREAM_COLOR;
         // A single pin carries both sources multiplexed; resolve_color_frame assigns Color 1 / 2 per frame.
-        // Separate pins are assigned in descending order so the highest pin -> Color 1, matching infrared 1 / 2.
-        index = _color_pins == 1 ? 0 : _color_pins - rank;
+        // POC orders separate pins Left then Right; legacy 2C orders them Right then Left.
+        index = _color_pins == 1 ? 0 : depth_function_is_left ? rank + 1 : _color_pins - rank;
     }
 
     // Configuration metadata v4 names the source of every frame on a multiplexed pin; without it such a pin
