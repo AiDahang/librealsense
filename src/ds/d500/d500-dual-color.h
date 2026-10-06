@@ -52,8 +52,7 @@ namespace librealsense
         // Route color pins to Color 1/2, or index 0 for a single multiplexed pin.
         void resolve_color_stream_by_pin_role(
             const std::vector< platform::stream_profile > & all,
-            const platform::stream_profile & p, rs2_stream & type, int & index,
-            bool depth_function_is_left );
+            const platform::stream_profile & p, rs2_stream & type, int & index );
         static bool is_color_pin( const std::vector< platform::stream_profile > & all, uint32_t pin );
 
         std::atomic< int > _color_pins{ 0 };
