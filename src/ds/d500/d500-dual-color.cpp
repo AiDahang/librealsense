@@ -384,25 +384,8 @@ namespace librealsense
         register_stream_to_extrinsic_group( *_color_stream_2, 0 );
     }
 
-    // Stream-id resolver: the two RGB cameras arrive on separate pins (USB endpoints), each advertising identical
-    // {w,h,fps,format} color profiles in every published encoding (NV12/M420/YUY2). Map the color pins to Color 1 /
-    // Color 2 in descending pin order, so the color indexes line up with the infrared 1 / 2 imagers (the lowest
-    // color pin is co-located with the right / infrared-2 imager).
-    void d500_dual_color::resolve_color_stream( const std::vector< platform::stream_profile > & all,
-                                              const platform::stream_profile & p, rs2_stream & type, int & index )
-    {
-        resolve_color_stream_by_pin_role( all, p, type, index, false );
-    }
-
-    void d500_dual_color::resolve_concurrent_color_stream(
-        const std::vector< platform::stream_profile > & all,
-        const platform::stream_profile & p, rs2_stream & type, int & index )
-    {
-        // The hybrid depth sensor is assembled in manifest order: MI0 owns
-        // Dual Left, followed by the reserved Dual-Right UVC function.
-        resolve_color_stream_by_pin_role( all, p, type, index, true );
-    }
-
+    // Separate color pins are ordered Right/Left on legacy 2C, but Left/Right in
+    // the concurrent D585 manifest. A single multiplexed pin uses per-frame metadata.
     void d500_dual_color::resolve_color_stream_by_pin_role(
         const std::vector< platform::stream_profile > & all,
         const platform::stream_profile & p, rs2_stream & type, int & index,
