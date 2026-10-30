@@ -2,6 +2,7 @@
 // Copyright(c) 2015-2024 RealSense, Inc. All Rights Reserved.
 
 #include "backend-v4l2.h"
+#include "hkr-task-usb-filter.h"
 
 #include "backend-hid.h"
 #include "v4l-enumerator.h"        // foreach_uvc_device()
@@ -29,6 +30,8 @@ namespace librealsense
     {
         std::shared_ptr<uvc_device> v4l_backend::create_uvc_device(uvc_device_info info) const
         {
+            if( ! hkr_task_usb_path_allowed( info.device_path ) )
+                throw linux_backend_exception( "UVC device outside task USB path" );
             if (auto mux_device = v4l_mipi_mux::create_device(info))
                 return std::make_shared<platform::retry_controls_work_around>(mux_device);
 
@@ -82,6 +85,8 @@ namespace librealsense
         }
         std::shared_ptr<hid_device> v4l_backend::create_hid_device(hid_device_info info) const
         {
+            if( ! hkr_task_usb_path_allowed( info.device_path ) )
+                throw linux_backend_exception( "HID device outside task USB path" );
             return std::make_shared<v4l_hid_device>(info);
         }
 
@@ -89,7 +94,8 @@ namespace librealsense
         {
             std::vector<hid_device_info> results;
             v4l_hid_device::foreach_hid_device([&](const hid_device_info& hid_dev_info){
-                results.push_back(hid_dev_info);
+                if( hkr_task_usb_path_allowed( hid_dev_info.device_path ) )
+                    results.push_back(hid_dev_info);
             });
             return results;
         }

@@ -2,6 +2,7 @@
 // Copyright(c) 2026 RealSense, Inc. All Rights Reserved.
 
 #include "v4l-enumerator.h"
+#include "hkr-task-usb-filter.h"
 
 #include "v4l-enumerator-mipi.h"
 #include "v4l-enumerator-usb.h"
@@ -157,6 +158,8 @@ namespace librealsense
                 if (realpath(path.c_str(), buff) != nullptr)
                 {
                     v4l_path = std::string(buff);
+                    if( ! hkr_task_usb_path_allowed( v4l_path ) )
+                        continue;
                     if (v4l_path.find("virtual") != std::string::npos)
                         continue;
                     if (!std::regex_search(v4l_path, video_dev_pattern))

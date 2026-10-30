@@ -7,6 +7,7 @@
 #include "types.h"
 
 #include "libusb.h"
+#include <cstdlib>
 
 namespace librealsense
 {
@@ -87,6 +88,12 @@ namespace librealsense
                 auto device = ctx->get_device(idx);
                 if(device == nullptr)
                     continue;
+                if( auto const selected = std::getenv( "HKR_RSUSB_USB_PATH" ) )
+                {
+                    auto const path = get_device_path( device );
+                    if( path.substr( 0, path.rfind( '-' ) ) != selected )
+                        continue;
+                }
                 libusb_device_descriptor desc{};
 
 
