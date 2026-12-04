@@ -6,8 +6,12 @@
 #include <librealsense2/h/rs_option.h>  // rs2_option
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
+
+struct v4l2_query_ext_ctrl;
+struct v4l2_querymenu;
 
 namespace librealsense
 {
@@ -18,6 +22,12 @@ namespace librealsense
         // Low-level V4L2 MIPI/GMSL primitives: raw device queries and node naming conventions.
         namespace v4l_mipi_logic
         {
+            // A V4L2 menu's advertised bounds can include skipped entries. Trim
+            // invalid endpoints before exposing the interval through the SDK.
+            // Interior holes cannot be represented by the backend's range API.
+            void trim_menu_bounds( v4l2_query_ext_ctrl & range,
+                                   const std::function< int( v4l2_querymenu & ) > & query_menu );
+
             // Translate a USB like XU (subdevice, selector) to its V4L2 control id. Throws on an unmapped selector.
             // The families reuse selector numbers for different controls, so `is_d5xx` picks the right table.
             uint32_t xu_to_cid( const extension_unit & xu, uint8_t control, bool is_d5xx );

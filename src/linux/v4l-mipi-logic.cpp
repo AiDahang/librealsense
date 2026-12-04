@@ -16,6 +16,7 @@
 #include <unistd.h>     // close()
 
 #include <cstring>
+#include <cerrno>
 #include <regex>
 #include <thread>
 #include <chrono>
@@ -28,6 +29,34 @@ namespace librealsense
     {
         namespace v4l_mipi_logic
         {
+            void trim_menu_bounds( v4l2_query_ext_ctrl & range,
+                                   const std::function< int( v4l2_querymenu & ) > & query_menu )
+            {
+                if( range.type != V4L2_CTRL_TYPE_MENU && range.type != V4L2_CTRL_TYPE_INTEGER_MENU )
+                    return;
+
+                auto is_valid = [&]( int64_t index ) {
+                    v4l2_querymenu menu{};
+                    menu.id = range.id;
+                    menu.index = static_cast< uint32_t >( index );
+                    if( query_menu( menu ) == 0 )
+                        return true;
+                    const auto error = errno;
+                    if( error == EINVAL ) // V4L2 uses EINVAL for skipped menu indices
+                        return false;
+                    throw linux_backend_exception( rsutils::string::from()
+                        << "xioctl(VIDIOC_QUERYMENU) failed for control " << range.id
+                        << ", index=" << index << ", errno=" << error );
+                };
+
+                while( range.minimum <= range.maximum && ! is_valid( range.minimum ) )
+                    ++range.minimum;
+                if( range.minimum > range.maximum )
+                    throw linux_backend_exception( "MIPI control menu has no valid entries" );
+                while( range.maximum > range.minimum && ! is_valid( range.maximum ) )
+                    --range.maximum;
+            }
+
             // MIPI/GMSL V4L2 control ids. Mirrors the driver's RS_CAMERA_CID_BASE range.
             static constexpr uint32_t RS_STREAM_CONFIG_0                    = 0x4000;
             static constexpr uint32_t RS_CAMERA_CID_BASE                    = ( V4L2_CTRL_CLASS_CAMERA | RS_STREAM_CONFIG_0 );

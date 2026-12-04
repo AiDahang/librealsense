@@ -172,6 +172,10 @@ namespace librealsense
 
             if (v4l_mipi_logic::is_auto_exposure_control(control))
                 return {0, 1, 1, 1};
+
+            v4l_mipi_logic::trim_menu_bounds( xctrl_query, [this]( v4l2_querymenu & menu ) {
+                return xioctl( _fd, VIDIOC_QUERYMENU, &menu );
+            } );
             return { static_cast<int32_t>(xctrl_query.minimum), static_cast<int32_t>(xctrl_query.maximum),
                      static_cast<int32_t>(xctrl_query.step), static_cast<int32_t>(xctrl_query.default_value)};
         }
